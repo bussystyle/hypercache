@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'phase-*', 'wt/*']
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: PHPUnit (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.1', '8.2', '8.3']
+
+    env:
+      COMPOSER_ALLOW_SUPERUSER: '1'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, intl, zip
+          coverage: ${{ matrix.php == '8.3' && 'xdebug' || 'none' }}
+          tools: composer:v2
+        env:
+          COMPOSER_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Validate composer.json
+        run: composer validate --strict --no-check-publish
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer/files
+          key: ${{ runner.os }}-composer-${{ matrix.php }}-${{ hashFiles('**/composer.json') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-${{ matrix.php }}-
+            ${{ runner.os }}-composer-
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Install WP test library
+        run: bash scripts/install-wp-tests.sh wordpress_test root '' 127.0.0.1 latest
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run PHPUnit
+        run: composer test
+        env:
+          WP_TESTS_DIR: /tmp/wordpress-tests-lib
+
+      - name: Run PHPCS (WordPress standard)
+        run: composer phpcs
+
+      - name: Run PHPCBF dry-run (show fixable issues)
+        run: |
+          echo "::group::PHPCBF report (informational)"
+          vendor/bin/phpcbf --standard=phpcs.xml.dist --dry-run --no-patch src/ || true
+          echo "::endgroup::"
+
+      - name: Coverage (PHP 8.3 only)
+        if: matrix.php == '8.3'
+        run: composer test:coverage
+        env:
+          WP_TESTS_DIR: /tmp/wordpress-tests-lib
+
+  lint:
+    name: PHP syntax lint
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.1', '8.2', '8.3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2
+      - name: PHP syntax check
+        run: find src -name '*.php' -print0 | xargs -0 -n1 php -l
+
+  build:
+    name: Build distributable zip
+    runs-on: ubuntu-latest
+    needs: [test, lint]
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build zip (excludes tests, vendor, dev tooling)
+        run: |
+          git archive --format=zip --output=hypercache.zip HEAD
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hypercache-build
+          path: hypercache.zip
+          retention-days: 14
