@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<ruleset name="HyperCache">
+	<description>WordPress coding standards, with sensible tweaks for a modern plugin.</description>
+
+	<!-- What to scan -->
+	<file>./src</file>
+	<file>./tests</file>
+	<exclude-pattern>*/vendor/*</exclude-pattern>
+	<exclude-pattern>*/node_modules/*</exclude-pattern>
+
+	<!-- Use WordPress-Extra as the base -->
+	<rule ref="WordPress-Extra">
+		<!-- We use PSR-4 namespaces, not WordPress's snake_case class names. -->
+		<exclude name="WordPress.Files.FileName.InvalidClassFileName"/>
+		<exclude name="WordPress.Files.FileName.NotHyphenatedLowercase"/>
+		<!-- Modern PHP 7.4+ syntax, so short array syntax is fine. -->
+		<exclude name="Generic.Arrays.DisallowShortArraySyntax"/>
+		<!-- We use strict types, so the "missing declare" warning is noise. -->
+		<exclude name="Squiz.PHP.GlobalKeywordUsage"/>
+	</rule>
+
+	<!-- PHP 7.4+ -->
+	<config name="testVersion" value="7.4-"/>
+
+	<!-- Text domain -->
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array" value="hypercache"/>
+		</properties>
+	</rule>
+</ruleset>

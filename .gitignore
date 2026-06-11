@@ -1,0 +1,31 @@
+# Dependencies
+/vendor/
+/node_modules/
+composer.lock
+
+# Build artifacts
+/build/
+/dist/
+*.zip
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# WP cache & logs (never commit runtime artifacts)
+/cache/
+/hypercache-debug.log
+
+# Test artifacts
+/tests/_output/
+/tests/_data/dump.sql
+/coverage/
+.phpunit.result.cache
+.phpunit.cache/
+
+# Env
+.env
+.env.local
