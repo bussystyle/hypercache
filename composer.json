@@ -4,11 +4,11 @@
 	"type": "wordpress-plugin",
 	"license": "GPL-2.0-or-later",
 	"keywords": ["wordpress", "plugin", "cache", "performance", "page-cache"],
-	"homepage": "https://github.com/REPLACE_ME/hypercache",
+	"homepage": "https://github.com/bussystyle/hypercache",
 	"authors": [
 		{
 			"name": "Adrien",
-			"homepage": "https://github.com/REPLACE_ME"
+			"homepage": "https://github.com/bussystyle"
 		}
 	],
 	"require": {
@@ -44,7 +44,7 @@
 		"phpcbf": "phpcbf --standard=phpcs.xml.dist"
 	},
 	"support": {
-		"issues": "https://github.com/REPLACE_ME/hypercache/issues",
-		"source": "https://github.com/REPLACE_ME/hypercache"
+		"issues": "https://github.com/bussystyle/hypercache/issues",
+		"source": "https://github.com/bussystyle/hypercache"
 	}
 }
